@@ -57,8 +57,24 @@ jobs:
         run: |
           set -o pipefail
           cargo clippy --locked --all-targets --all-features -- -D warnings 2>&1 | tee "$RUNNER_TEMP/clippy.log"
-      - name: Verify source package
-        run: cargo package --locked
+      - name: Build the locked release CLI
+        run: |
+          set -o pipefail
+          cargo build --locked --release --bin lmm 2>&1 | tee "$RUNNER_TEMP/build.log"
+      - name: Archive the checked Git source
+        shell: bash
+        run: |
+          set -euo pipefail
+          source_commit=$(git rev-parse HEAD)
+          archive_name="lmm-cli-git-source-$source_commit.tar.gz"
+          prefix="lmm-cli-$source_commit/"
+          git archive --format=tar --prefix="$prefix" "$source_commit" | gzip -n > "$RUNNER_TEMP/$archive_name"
+          git show "$source_commit:Cargo.lock" > "$RUNNER_TEMP/source-Cargo.lock"
+          tar -xOf "$RUNNER_TEMP/$archive_name" "${prefix}Cargo.lock" | cmp - "$RUNNER_TEMP/source-Cargo.lock"
+          (
+            cd "$RUNNER_TEMP"
+            sha256sum "$archive_name" > "$archive_name.sha256"
+          )
       - name: Keep check logs
         if: always()
         uses: actions/upload-artifact@v4
@@ -67,10 +83,12 @@ jobs:
           path: ${{ runner.temp }}/*.log
           retention-days: 7
           if-no-files-found: ignore
-      - name: Keep the checked source package
+      - name: Keep the checked Git source archive
         uses: actions/upload-artifact@v4
         with:
-          name: lmm-cli-source-${{ github.sha }}
-          path: target/package/*.crate
+          name: lmm-cli-git-source-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/lmm-cli-git-source-*.tar.gz
+            ${{ runner.temp }}/lmm-cli-git-source-*.tar.gz.sha256
           retention-days: 7
           if-no-files-found: error
