@@ -1,5 +1,9 @@
 # LMM CLI
 
+<!-- readmeter:views -->
+![README](https://github.com/LIghtJUNction/gh-readmeter/releases/download/portfolio-readmeters/repo-1414542560.gif)![README views (estimated)](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fapi.github.com%2Frepos%2FLIghtJUNction%2Fgh-readmeter%2Freleases%2Fassets%2F872192255&query=%24.download_count&label=README%20%E6%9F%A5%E7%9C%8B%E6%AC%A1%E6%95%B0%EF%BC%88%E4%BC%B0%E7%AE%97%EF%BC%89&style=flat-square&labelColor=24292f&color=087f70)
+<!-- /readmeter:views -->
+
 [English](README.md) · [使用指南](docs/usage.zh-CN.md) · [翻译指南](docs/i18n.md)
 
 LMM（Language Model Mesh，语言模型网络）是独立的 Rust CLI，用于服务商预设查询、本地软件检查、账号模型目录与余额读取，以及范围明确的应用适配器。Cargo 包名为 `lmm-cli`，可执行文件为 `lmm`；构建和依赖锁文件独立于父项目服务。
