@@ -827,5 +827,19 @@ impl Download for HttpDownload {
     }
 }
 
-#[cfg(test)]
+// These fixtures install and mutate a Linux AppImage with Unix durability.
+#[cfg(all(test, target_os = "linux"))]
 mod tests;
+
+#[cfg(all(test, not(target_os = "linux")))]
+#[test]
+fn managed_linux_appimage_is_refused_on_other_platforms() -> std::io::Result<()> {
+    let root = tempfile::tempdir()?;
+    let destination = root.path().join("managed");
+    assert!(matches!(
+        Manager::for_current_environment(Some(destination.clone()), None),
+        Err(ManagedError::UnsupportedPlatform)
+    ));
+    assert!(!destination.exists());
+    Ok(())
+}

@@ -358,6 +358,23 @@ mod tests {
         assert!(target.execute("setup", false, true).is_err());
         assert!(!project.join(".pi").exists());
     }
+    #[cfg(not(target_os = "linux"))]
+    #[test]
+    fn unsupported_platform_refuses_pi_before_mutating_project() {
+        let root = tempfile::tempdir().unwrap();
+        let target = Target {
+            node: &std::env::current_exe().unwrap(),
+            sdk: root.path(),
+            project: root.path(),
+            agent_dir: root.path(),
+        };
+        assert!(matches!(
+            target.execute("setup", false, true),
+            Err(error) if error == english("pi.platform")
+        ));
+        assert!(!root.path().join(".pi").exists());
+    }
+    #[cfg(unix)]
     #[test]
     fn incomplete_journal_cannot_be_claimed_as_owned_installation() {
         let root = tempfile::tempdir().unwrap();

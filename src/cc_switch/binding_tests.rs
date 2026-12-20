@@ -4,6 +4,19 @@
 //! authorization, OS keyring, CC Switch UI activation or a model call passed.
 use super::*;
 
+// macOS may expose the OS-owned temporary root through /var -> /private/var.
+// Resolve the trusted root before creating the private fixture, not user paths.
+fn fixture_dir() -> tempfile::TempDir {
+    #[cfg(target_os = "macos")]
+    {
+        tempfile::tempdir_in(std::env::temp_dir().canonicalize().unwrap()).unwrap()
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        tempfile::tempdir().unwrap()
+    }
+}
+
 fn fixture(path: &Path) -> Connection {
     let connection = Connection::open(path).unwrap();
     connection.execute_batch("PRAGMA user_version=24;
@@ -80,7 +93,7 @@ fn changes(connection: &Connection) -> i64 {
 
 #[test]
 fn add_is_readonly_until_confirmed_and_commits_an_exact_recoverable_receipt_without_activation() {
-    let dir = tempfile::tempdir().unwrap();
+    let dir = fixture_dir();
     let path = dir.path().join("cc-switch.db");
     let db = fixture(&path);
     let planned = preview_add_in(&db, &path, data()).unwrap();
@@ -149,7 +162,7 @@ fn add_is_readonly_until_confirmed_and_commits_an_exact_recoverable_receipt_with
 
 #[test]
 fn sync_keeps_user_names_extra_fields_native_model_choice_and_other_provider_selection() {
-    let dir = tempfile::tempdir().unwrap();
+    let dir = fixture_dir();
     let path = dir.path().join("cc-switch.db");
     let db = fixture(&path);
     added(&path, &db);
@@ -210,7 +223,7 @@ fn native_catalog(alpha: &str, gamma: bool) -> Value {
 
 #[test]
 fn native_writer_lock_and_preview_changes_prevent_a_stale_write() {
-    let dir = tempfile::tempdir().unwrap();
+    let dir = fixture_dir();
     let path = dir.path().join("cc-switch.db");
     let db = fixture(&path);
     added(&path, &db);
@@ -243,7 +256,7 @@ fn native_writer_lock_and_preview_changes_prevent_a_stale_write() {
 
 #[test]
 fn restore_sync_merges_by_model_identity_preserving_following_user_edits() {
-    let dir = tempfile::tempdir().unwrap();
+    let dir = fixture_dir();
     let path = dir.path().join("cc-switch.db");
     let db = fixture(&path);
     added(&path, &db);
@@ -289,7 +302,7 @@ fn restore_sync_merges_by_model_identity_preserving_following_user_edits() {
 
 #[test]
 fn disappearing_selected_model_or_removal_of_a_user_extended_item_cannot_be_silently_repaired() {
-    let dir = tempfile::tempdir().unwrap();
+    let dir = fixture_dir();
     let path = dir.path().join("cc-switch.db");
     let db = fixture(&path);
     added(&path, &db);
@@ -320,7 +333,7 @@ fn disappearing_selected_model_or_removal_of_a_user_extended_item_cannot_be_sile
 #[test]
 fn restore_add_never_treats_an_unselected_sqlite_row_as_proof_that_native_stack_references_are_absent()
  {
-    let dir = tempfile::tempdir().unwrap();
+    let dir = fixture_dir();
     let path = dir.path().join("cc-switch.db");
     let db = fixture(&path);
     let (_, added) = added(&path, &db);
@@ -345,7 +358,7 @@ fn restore_add_never_treats_an_unselected_sqlite_row_as_proof_that_native_stack_
 
 #[test]
 fn unknown_schema_existing_foreign_provider_and_broken_management_namespace_are_not_adopted() {
-    let dir = tempfile::tempdir().unwrap();
+    let dir = fixture_dir();
     let path = dir.path().join("cc-switch.db");
     let db = fixture(&path);
     db.execute_batch("PRAGMA user_version=25;").unwrap();
@@ -371,7 +384,7 @@ fn unknown_schema_existing_foreign_provider_and_broken_management_namespace_are_
 
 #[test]
 fn pinned_migrated_billing_columns_are_preserved_and_unreviewed_layouts_are_rejected() {
-    let dir = tempfile::tempdir().unwrap();
+    let dir = fixture_dir();
     let path = dir.path().join("cc-switch.db");
     let db = fixture(&path);
     assert!(installations(&path).unwrap().is_empty());

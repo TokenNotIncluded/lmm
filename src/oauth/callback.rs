@@ -41,6 +41,11 @@ impl Callback {
         while started.elapsed() < timeout {
             match self.listener.accept() {
                 Ok((mut stream, peer)) if peer.ip().is_loopback() => {
+                    // Some platforms inherit the listener's nonblocking mode.
+                    // The accepted stream uses the bounded read/write timeouts.
+                    if stream.set_nonblocking(false).is_err() {
+                        continue;
+                    }
                     let remaining = timeout
                         .saturating_sub(started.elapsed())
                         .min(Duration::from_secs(2));
@@ -51,6 +56,7 @@ impl Callback {
                     let response = callback_response(result.is_ok(), i18n::locale());
                     let _ = stream.set_write_timeout(Some(Duration::from_millis(200)));
                     let _ = stream.write_all(response.as_bytes());
+                    let _ = stream.shutdown(std::net::Shutdown::Write);
                     match result {
                         Ok(code) => return Ok(code),
                         Err(AuthError::Denied) => return Err(AuthError::Denied),
