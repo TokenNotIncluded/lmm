@@ -3,6 +3,18 @@
 use lmm::cc_switch::{self, DatabaseError};
 use rusqlite::Connection;
 
+// Use the real private temporary root on macOS, whose default may traverse /var.
+fn fixture_dir() -> tempfile::TempDir {
+    #[cfg(target_os = "macos")]
+    {
+        tempfile::tempdir_in(std::env::temp_dir().canonicalize().unwrap()).unwrap()
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        tempfile::tempdir().unwrap()
+    }
+}
+
 fn fixture(path: &std::path::Path, version: u32) -> Connection {
     let connection = Connection::open(path).unwrap();
     connection
@@ -23,7 +35,7 @@ fn fixture(path: &std::path::Path, version: u32) -> Connection {
 #[test]
 fn schema_24_inspection_distinguishes_database_selection_from_live_application_and_never_emits_keys()
  {
-    let root = tempfile::tempdir().unwrap();
+    let root = fixture_dir();
     let path = root.path().join("cc-switch.db");
     let connection = fixture(&path, 24);
     let before: String = connection
@@ -60,7 +72,7 @@ fn schema_24_inspection_distinguishes_database_selection_from_live_application_a
 
 #[test]
 fn unknown_schema_views_in_place_of_native_tables_and_malformed_databases_are_rejected() {
-    let root = tempfile::tempdir().unwrap();
+    let root = fixture_dir();
     let path = root.path().join("cc-switch.db");
     let connection = fixture(&path, 23);
     assert!(matches!(
@@ -82,7 +94,7 @@ fn unknown_schema_views_in_place_of_native_tables_and_malformed_databases_are_re
 
 #[test]
 fn uncommitted_native_writer_changes_do_not_leak_into_a_snapshot() {
-    let root = tempfile::tempdir().unwrap();
+    let root = fixture_dir();
     let path = root.path().join("cc-switch.db");
     let connection = fixture(&path, 24);
     connection
