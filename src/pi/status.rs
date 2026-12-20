@@ -6,6 +6,7 @@ use serde_json::{Map, Value};
 use std::path::Path;
 
 /// Bound each manifest or settings read to the existing discovery configuration limit.
+#[cfg(target_os = "linux")]
 const MAX_BYTES: u64 = 1024 * 1024;
 
 /// A settings snapshot says nothing about loaded code, credentials or live session overrides.
